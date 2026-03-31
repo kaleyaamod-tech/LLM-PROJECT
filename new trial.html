@@ -2,63 +2,39 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI Voice Assistant</title>
-
-<!-- KEEP YOUR FULL CSS AS IT IS (unchanged) -->
-<!-- (I removed CSS here for brevity, but KEEP your existing CSS exactly same) -->
-
 </head>
+
 <body>
 
-<div class="app">
+<h2>AI Voice Assistant</h2>
 
 <!-- CONFIG -->
-<div class="card">
-    <div class="form-grid">
+VAPI Key: <input type="password" id="vapiKey"><br><br>
+Assistant ID: <input type="text" id="assistantId"><br><br>
 
-        <div class="form-group">
-            <label>VAPI Key</label>
-            <input type="password" id="vapiKey">
-        </div>
+Language:
+<select id="languageSelect">
+<option value="en">English</option>
+<option value="hi">Hindi</option>
+<option value="mr">Marathi</option>
+</select><br><br>
 
-        <div class="form-group">
-            <label>Assistant ID</label>
-            <input type="text" id="assistantId">
-        </div>
+Mode:
+<select id="modeSelect">
+<option value="online">Online</option>
+<option value="offline">Offline</option>
+</select><br><br>
 
-        <!-- ✅ ADDED -->
-        <div class="form-group">
-            <label>Language</label>
-            <select id="languageSelect">
-                <option value="en">English</option>
-                <option value="hi">Hindi</option>
-                <option value="mr">Marathi</option>
-            </select>
-        </div>
-
-        <!-- ✅ ADDED -->
-        <div class="form-group">
-            <label>Mode</label>
-            <select id="modeSelect">
-                <option value="online">Online</option>
-                <option value="offline">Offline</option>
-            </select>
-        </div>
-
-    </div>
-</div>
-
-<!-- BUTTON -->
 <button onclick="startCall()">Start</button>
 <button onclick="stopCall()">Stop</button>
+
+<br><br>
 
 <input id="textInput" placeholder="Type here">
 <button onclick="sendTextMessage()">Send</button>
 
 <div id="output"></div>
-
-</div>
 
 <script src="https://cdn.jsdelivr.net/gh/balacodeio/Vapi-Web-UMD@latest/dist/latest/vapi-web-bundle.min.js"></script>
 
@@ -67,53 +43,75 @@
 let vapi = null;
 let isCallActive = false;
 
-// ✅ MYTHOLOGY DATABASE
+// 🧠 Mythology DB
 const mythologyDB = {
-    "ram": "Lord Rama is the hero of Ramayana and represents truth and duty.",
-    "krishna": "Lord Krishna is known for his wisdom and teachings in Bhagavad Gita.",
-    "hanuman": "Hanuman is a powerful devotee of Lord Rama.",
-    "shiv": "Lord Shiva represents destruction and transformation.",
+    "ram": "Lord Rama is the hero of Ramayana.",
+    "krishna": "Lord Krishna gave Bhagavad Gita teachings.",
+    "hanuman": "Hanuman is devotee of Lord Rama.",
+    "shiv": "Lord Shiva represents destruction.",
     "ganesh": "Lord Ganesha removes obstacles."
 };
 
-// START CALL
+// 🚀 START CALL
 function startCall() {
 
     const apiKey = document.getElementById('vapiKey').value;
+    const assistantId = document.getElementById('assistantId').value;
+
     if (!apiKey) return alert("Enter API Key");
 
     vapi = new Vapi(apiKey);
 
     const selectedLang = document.getElementById('languageSelect').value;
 
-    let languageInstruction = "";
-    if (selectedLang === "hi") languageInstruction = "Reply only in Hindi.";
-    else if (selectedLang === "mr") languageInstruction = "Reply only in Marathi.";
-    else languageInstruction = "Reply only in English.";
+    // ✅ IF Assistant ID exists → use it (BEST WAY)
+    if (assistantId) {
+        vapi.start(assistantId);
+    } 
+    else {
+        // fallback inline config
+        let langInstruction = "";
 
-    const systemPrompt = `
-You are a fun kids robot.
-${languageInstruction}
-`;
+        if (selectedLang === "hi") langInstruction = "Reply in Hindi.";
+        else if (selectedLang === "mr") langInstruction = "Reply in Marathi.";
+        else langInstruction = "Reply in English.";
 
-    vapi.start({
-        model: {
-            provider: "openai",
-            model: "gpt-4o-mini",
-            messages: [{ role: "system", content: systemPrompt }]
-        },
-        voice: {
-            provider: "11labs",
-            voiceId: "rachel"
-        },
-        transcriber: {
-            provider: "deepgram",
-            model: "nova-2",
-            language: selectedLang
-        }
-    });
+        vapi.start({
+            model: {
+                provider: "openai",
+                model: "gpt-4o-mini",
+                messages: [{
+                    role: "system",
+                    content: "You are a kids robot. " + langInstruction
+                }]
+            },
+            voice: {
+                provider: "openai",   // ✅ FIXED (was 11labs)
+                voiceId: "alloy"
+            },
+            transcriber: {
+                provider: "deepgram",
+                model: "nova-2",
+                language: selectedLang
+            }
+        });
+    }
 
     isCallActive = true;
+
+    // 🎤 EVENTS
+    vapi.on("call-start", () => {
+        console.log("CALL STARTED");
+    });
+
+    vapi.on("speech-start", () => {
+        console.log("Assistant speaking");
+    });
+
+    vapi.on("error", (err) => {
+        console.log("ERROR:", err);
+        alert("Error: " + err.message);
+    });
 
     vapi.on("message", (msg) => {
         if (msg.type === "transcript" && msg.transcriptType === "final") {
@@ -122,22 +120,23 @@ ${languageInstruction}
     });
 }
 
-// STOP
+// 🛑 STOP
 function stopCall() {
     if (vapi) vapi.stop();
     isCallActive = false;
 }
 
-// SEND MESSAGE
+// 💬 SEND TEXT
 function sendTextMessage() {
 
     if (!isCallActive) return;
 
     const text = document.getElementById('textInput').value;
     const mode = document.getElementById('modeSelect').value;
+
     const lower = text.toLowerCase();
 
-    // ✅ OFFLINE MODE
+    // 🟡 OFFLINE
     if (mode === "offline") {
         for (let key in mythologyDB) {
             if (lower.includes(key)) {
@@ -146,11 +145,12 @@ function sendTextMessage() {
                 return;
             }
         }
-        addMsg("assistant", "Offline: I only know basic mythology.");
+
+        addMsg("assistant", "Offline: limited knowledge.");
         return;
     }
 
-    // ✅ ONLINE MODE
+    // 🟢 ONLINE
     vapi.send({
         type: "add-message",
         message: {
@@ -162,7 +162,7 @@ function sendTextMessage() {
     addMsg("user", text);
 }
 
-// DISPLAY
+// 📺 DISPLAY
 function addMsg(role, text) {
     const div = document.createElement("div");
     div.innerHTML = `<b>${role}:</b> ${text}`;
