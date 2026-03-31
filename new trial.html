@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Voice Assistant</title>
+
+<!-- KEEP YOUR FULL CSS AS IT IS (unchanged) -->
+<!-- (I removed CSS here for brevity, but KEEP your existing CSS exactly same) -->
+
+</head>
+<body>
+
+<div class="app">
+
+<!-- CONFIG -->
+<div class="card">
+    <div class="form-grid">
+
+        <div class="form-group">
+            <label>VAPI Key</label>
+            <input type="password" id="vapiKey">
+        </div>
+
+        <div class="form-group">
+            <label>Assistant ID</label>
+            <input type="text" id="assistantId">
+        </div>
+
+        <!-- ✅ ADDED -->
+        <div class="form-group">
+            <label>Language</label>
+            <select id="languageSelect">
+                <option value="en">English</option>
+                <option value="hi">Hindi</option>
+                <option value="mr">Marathi</option>
+            </select>
+        </div>
+
+        <!-- ✅ ADDED -->
+        <div class="form-group">
+            <label>Mode</label>
+            <select id="modeSelect">
+                <option value="online">Online</option>
+                <option value="offline">Offline</option>
+            </select>
+        </div>
+
+    </div>
+</div>
+
+<!-- BUTTON -->
+<button onclick="startCall()">Start</button>
+<button onclick="stopCall()">Stop</button>
+
+<input id="textInput" placeholder="Type here">
+<button onclick="sendTextMessage()">Send</button>
+
+<div id="output"></div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/gh/balacodeio/Vapi-Web-UMD@latest/dist/latest/vapi-web-bundle.min.js"></script>
+
+<script>
+
+let vapi = null;
+let isCallActive = false;
+
+// ✅ MYTHOLOGY DATABASE
+const mythologyDB = {
+    "ram": "Lord Rama is the hero of Ramayana and represents truth and duty.",
+    "krishna": "Lord Krishna is known for his wisdom and teachings in Bhagavad Gita.",
+    "hanuman": "Hanuman is a powerful devotee of Lord Rama.",
+    "shiv": "Lord Shiva represents destruction and transformation.",
+    "ganesh": "Lord Ganesha removes obstacles."
+};
+
+// START CALL
+function startCall() {
+
+    const apiKey = document.getElementById('vapiKey').value;
+    if (!apiKey) return alert("Enter API Key");
+
+    vapi = new Vapi(apiKey);
+
+    const selectedLang = document.getElementById('languageSelect').value;
+
+    let languageInstruction = "";
+    if (selectedLang === "hi") languageInstruction = "Reply only in Hindi.";
+    else if (selectedLang === "mr") languageInstruction = "Reply only in Marathi.";
+    else languageInstruction = "Reply only in English.";
+
+    const systemPrompt = `
+You are a fun kids robot.
+${languageInstruction}
+`;
+
+    vapi.start({
+        model: {
+            provider: "openai",
+            model: "gpt-4o-mini",
+            messages: [{ role: "system", content: systemPrompt }]
+        },
+        voice: {
+            provider: "11labs",
+            voiceId: "rachel"
+        },
+        transcriber: {
+            provider: "deepgram",
+            model: "nova-2",
+            language: selectedLang
+        }
+    });
+
+    isCallActive = true;
+
+    vapi.on("message", (msg) => {
+        if (msg.type === "transcript" && msg.transcriptType === "final") {
+            addMsg(msg.role, msg.transcript);
+        }
+    });
+}
+
+// STOP
+function stopCall() {
+    if (vapi) vapi.stop();
+    isCallActive = false;
+}
+
+// SEND MESSAGE
+function sendTextMessage() {
+
+    if (!isCallActive) return;
+
+    const text = document.getElementById('textInput').value;
+    const mode = document.getElementById('modeSelect').value;
+    const lower = text.toLowerCase();
+
+    // ✅ OFFLINE MODE
+    if (mode === "offline") {
+        for (let key in mythologyDB) {
+            if (lower.includes(key)) {
+                addMsg("user", text);
+                addMsg("assistant", mythologyDB[key]);
+                return;
+            }
+        }
+        addMsg("assistant", "Offline: I only know basic mythology.");
+        return;
+    }
+
+    // ✅ ONLINE MODE
+    vapi.send({
+        type: "add-message",
+        message: {
+            role: "user",
+            content: text
+        }
+    });
+
+    addMsg("user", text);
+}
+
+// DISPLAY
+function addMsg(role, text) {
+    const div = document.createElement("div");
+    div.innerHTML = `<b>${role}:</b> ${text}`;
+    document.getElementById("output").appendChild(div);
+}
+
+</script>
+
+</body>
+</html>
