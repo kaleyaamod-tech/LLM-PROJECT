@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>🎙️ Multilingual Speech-to-Speech</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; max-width: 800px; margin: 50px auto; background: #0f0f23; color: #e0e0e0; }
+        .container { text-align: center; padding: 40px; }
+        #micBtn { width: 120px; height: 120px; border-radius: 50%; border: none; font-size: 50px; cursor: pointer;
+                  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); transition: all 0.3s; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4); }
+        #micBtn:hover { transform: scale(1.1); }
+        #micBtn.listening { animation: pulse 1.5s infinite; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+        @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 87, 108, 0.7); } 50% { box-shadow: 0 0 0 20px rgba(245, 87, 108, 0); } }
+        .transcript { margin: 20px; padding: 15px; background: #1a1a3e; border-radius: 10px; min-height: 50px; text-align: left; }
+        select { padding: 10px; border-radius: 8px; background: #1a1a3e; color: #e0e0e0; border: 1px solid #667eea; margin: 10px; }
+        .label { color: #667eea; font-weight: bold; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🌍 Multilingual Speech-to-Speech</h1>
+    
+    <div>
+        <select id="inputLang">
+            <option value="en-US">🇺🇸 English</option>
+            <option value="es-ES">🇪🇸 Spanish</option>
+            <option value="fr-FR">🇫🇷 French</option>
+            <option value="de-DE">🇩🇪 German</option>
+            <option value="hi-IN">🇮🇳 Hindi</option>
+            <option value="ja-JP">🇯🇵 Japanese</option>
+            <option value="zh-CN">🇨🇳 Chinese</option>
+            <option value="ar-SA">🇸🇦 Arabic</option>
+            <option value="pt-BR">🇧🇷 Portuguese</option>
+            <option value="ko-KR">🇰🇷 Korean</option>
+        </select>
+        <select id="outputLang">
+            <option value="en-US">🇺🇸 English</option>
+            <option value="es-ES">🇪🇸 Spanish</option>
+            <option value="fr-FR">🇫🇷 French</option>
+            <option value="de-DE">🇩🇪 German</option>
+            <option value="hi-IN">🇮🇳 Hindi</option>
+            <option value="ja-JP">🇯🇵 Japanese</option>
+            <option value="zh-CN">🇨🇳 Chinese</option>
+            <option value="ar-SA">🇸🇦 Arabic</option>
+            <option value="pt-BR">🇧🇷 Portuguese</option>
+            <option value="ko-KR">🇰🇷 Korean</option>
+        </select>
+    </div>
+
+    <button id="micBtn" onclick="toggleListening()">🎤</button>
+    <p id="status">Click to speak</p>
+
+    <div class="transcript">
+        <div class="label">🎤 You said:</div>
+        <p id="userText">...</p>
+    </div>
+    <div class="transcript">
+        <div class="label">🤖 AI Response:</div>
+        <p id="aiText">...</p>
+    </div>
+</div>
+
+<script>
+// ============ CONFIGURATION ============
+const GROQ_API_KEY = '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'; // Free from console.groq.com
+const GROQ_MODEL = 'llama-3.3-70b-versatile';  // Best quality on free tier
+
+// ============ WEB SPEECH API SETUP ============
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const recognition = new SpeechRecognition();
+const synth = window.speechSynthesis;
+
+let isListening = false;
+
+recognition.continuous = false;
+recognition.interimResults = true;
+
+function toggleListening() {
+    if (isListening) {
+        recognition.stop();
+    } else {
+        recognition.lang = document.getElementById('inputLang').value;
+        recognition.start();
+        document.getElementById('micBtn').classList.add('listening');
+        document.getElementById('status').textContent = '🔴 Listening...';
+        isListening = true;
+    }
+}
+
+recognition.onresult = async (event) => {
+    const transcript = event.results[event.results.length - 1][0].transcript;
+    document.getElementById('userText').textContent = transcript;
+    
+    if (event.results[event.results.length - 1].isFinal) {
+        recognition.stop();
+        document.getElementById('status').textContent = '🧠 Thinking...';
+        
+        const inputLang = document.getElementById('inputLang').value.split('-')[0];
+        const outputLang = document.getElementById('outputLang').value.split('-')[0];
+        
+        const aiResponse = await callGroqLLM(transcript, inputLang, outputLang);
+        document.getElementById('aiText').textContent = aiResponse;
+        
+        document.getElementById('status').textContent = '🔊 Speaking...';
+        speakResponse(aiResponse);
+    }
+};
+
+recognition.onend = () => {
+    isListening = false;
+    document.getElementById('micBtn').classList.remove('listening');
+};
+
+recognition.onerror = (event) => {
+    console.error('Speech recognition error:', event.error);
+    document.getElementById('status').textContent = `Error: ${event.error}`;
+    isListening = false;
+    document.getElementById('micBtn').classList.remove('listening');
+};
+
+// ============ GROQ LLM (FREE, FAST) ============
+async function callGroqLLM(userMessage, inputLang, outputLang) {
+    const systemPrompt = `You are a multilingual voice assistant. The user is speaking in ${inputLang}. 
+    Respond in ${outputLang}. Keep responses conversational, concise (under 3 sentences), and natural for spoken delivery. 
+    If the user asks for translation, translate naturally. If they ask a question, answer in ${outputLang}.`;
+    
+    try {
+        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${GROQ_API_KEY}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                model: GROQ_MODEL,
+                messages: [
+                    { role: 'system', content: systemPrompt },
+                    { role: 'user', content: userMessage }
+                ],
+                temperature: 0.7,
+                max_tokens: 256
+            })
+        });
+        const data = await response.json();
+        return data.choices[0].message.content;
+    } catch (error) {
+        console.error('Groq API error:', error);
+        return 'Sorry, I had trouble processing that. Please try again.';
+    }
+}
+
+// ============ TEXT-TO-SPEECH (FREE, BROWSER) ============
+function speakResponse(text) {
+    synth.cancel(); // Stop any ongoing speech
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = document.getElementById('outputLang').value;
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+    
+    // Try to find a matching voice
+    const voices = synth.getVoices();
+    const targetLang = document.getElementById('outputLang').value;
+    const matchingVoice = voices.find(v => v.lang === targetLang) || 
+                          voices.find(v => v.lang.startsWith(targetLang.split('-')[0]));
+    if (matchingVoice) utterance.voice = matchingVoice;
+    
+    utterance.onend = () => {
+        document.getElementById('status').textContent = 'Click to speak';
+    };
+    synth.speak(utterance);
+}
+
+// Load voices
+speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+</script>
+</body>
+</html>
