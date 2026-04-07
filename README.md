@@ -7,6 +7,7 @@ Task allotted (Goals for next week):
 Begin development of basic chatbot module
 Select suitable APIs for speech processing and response generation
 Design initial system workflow
+
 Unachieved goals & reasons:
 Practical implementation was not started as the focus was on understanding the project scope and planning
 
@@ -19,6 +20,7 @@ Task allotted (Goals for next week):
 Improve chatbot response quality and interaction flow
 Perform more detailed testing of the system
 Identify technical challenges and limitations
+
 Unachieved goals & reasons:
 Extended testing could not be completed due to limited API credits and usage restrictions
 
@@ -31,6 +33,7 @@ Task allotted (Goals for next week):
 Work on improving real-time interaction and interruption handling
 Begin initial implementation of emotion detection
 Explore possibilities for edge-based system design
+
 Unachieved goals & reasons:
 Real-time interruption handling was not achieved due to limitations of the current APIs
 Emotion detection implementation was delayed as the task required initial research and planning
