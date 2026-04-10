@@ -37,3 +37,53 @@ Start the multilingual model:
 
 powershell
 tts-server --model_name tts_models/multilingual/multi-dataset/your_tts --use_cuda false
+
+
+if this failed 
+
+
+Step 1: Make sure you’re in your virtual environment
+Your prompt shows (coqui-env) — good, that means it’s active.
+
+Step 2: Install PyTorch first
+Coqui relies on PyTorch. Install it separately before TTS:
+
+powershell
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
+(If you have a GPU and CUDA installed, you can use the CUDA wheel instead, but CPU is simpler.)
+
+Step 3: Install Coqui TTS again
+Now try:
+
+powershell
+pip install TTS
+This time it should succeed because PyTorch is already in place.
+
+✅ Running the Server
+Once installed, you won’t run tts-server directly in PowerShell unless it’s on PATH. Instead, call it through Python:
+
+powershell
+python -m TTS.server --model_name tts_models/multilingual/multi-dataset/your_tts --use_cuda false
+That’s the correct way to start the server if tts-server isn’t recognized.
+
+🎨 Customizing the Voice
+Choose a different model when starting the server:
+
+Hindi: tts_models/hi/cv/vits
+
+Japanese: tts_models/ja/kokoro/vits
+
+Multilingual: tts_models/multilingual/multi-dataset/your_tts
+
+Multiple speakers: Some models (like vctk) let you pick a speaker in the API call:
+
+json
+{ "text": "Hello!", "speaker": "p225" }
+⚡ Next Step
+Try these commands in order:
+
+powershell
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
+pip install TTS
+python -m TTS.server --model_name tts_models/multilingual/multi-dataset/your_tts --use_cuda false
+That should finally get your Coqui server running with multilingual voices.
