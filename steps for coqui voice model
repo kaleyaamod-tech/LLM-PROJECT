@@ -1,0 +1,39 @@
+✅ Step 1: Check Installed Versions
+Open your VS Code terminal and run:
+
+powershell
+py --list
+This will show all installed Python versions (e.g., 3.12, 3.10).
+
+✅ Step 2: Create Virtual Environment with Python 3.10
+Instead of python3.10, use the py launcher:
+
+powershell
+py -3.10 -m venv coqui-env
+This tells Windows: “use Python 3.10 to make a virtual environment.”
+
+✅ Step 3: Activate the Environment
+Once created, activate it:
+
+powershell
+coqui-env\Scripts\activate
+You’ll see (coqui-env) at the start of your terminal prompt.
+
+✅ Step 4: Select Interpreter in VS Code
+Press Ctrl+Shift+P.
+
+Type Python: Select Interpreter.
+
+Pick the one inside coqui-env.
+
+✅ Step 5: Install Coqui
+Now inside the environment:
+
+powershell
+pip install --upgrade pip
+pip install TTS
+✅ Step 6: Run Coqui Server
+Start the multilingual model:
+
+powershell
+tts-server --model_name tts_models/multilingual/multi-dataset/your_tts --use_cuda false
