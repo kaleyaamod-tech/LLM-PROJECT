@@ -1,0 +1,957 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Rudra Dahi Wala</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=Oxanium:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+
+:root {
+  --bg:      #05030a;
+  --s1:      #0e0817;
+  --s2:      #160d22;
+  --gold:    #f5a623;
+  --gold2:   #ffcc66;
+  --saffron: #ff6b00;
+  --deep:    #c2410c;
+  --purple:  #7c3aed;
+  --rose:    #fb7185;
+  --green:   #34d399;
+  --txt:     #fef3e2;
+  --muted:   #8b6f47;
+  --mono:    'Oxanium', monospace;
+  --sans:    'DM Sans', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%; width: 100%;
+  background: var(--bg);
+  font-family: var(--sans);
+  color: var(--txt);
+  overflow: hidden;
+}
+
+canvas {
+  position: fixed; inset: 0; z-index: 0;
+  pointer-events: none;
+}
+
+/* ── SHELL ── */
+.shell {
+  position: relative; z-index: 1;
+  height: 100vh; width: 100vw;
+  display: grid;
+  grid-template-rows: 60px 1fr 110px;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  border-bottom: 1px solid rgba(245,166,35,0.1);
+  background: rgba(5,3,10,0.9);
+  backdrop-filter: blur(20px);
+}
+
+.brand {
+  display: flex; align-items: center; gap: 12px;
+  font-family: var(--mono); font-size: 12px; font-weight: 700;
+  letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--gold);
+}
+
+.brand-icon {
+  width: 30px; height: 30px; border-radius: 8px;
+  background: linear-gradient(135deg, #f5a623 0%, #ff6b00 100%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; line-height: 1;
+  box-shadow: 0 0 14px rgba(245,166,35,0.5);
+  animation: icon-glow 3s ease-in-out infinite;
+}
+
+@keyframes icon-glow {
+  0%,100% { box-shadow: 0 0 14px rgba(245,166,35,0.4); }
+  50%      { box-shadow: 0 0 28px rgba(245,166,35,0.8), 0 0 50px rgba(255,107,0,0.3); }
+}
+
+.brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+.brand-name { font-size: 14px; letter-spacing: 0.18em; color: var(--gold); }
+.brand-sub  { font-size: 9px; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; }
+
+.topbar-right { display: flex; align-items: center; gap: 16px; }
+
+.pill {
+  font-family: var(--mono); font-size: 10px;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 4px 12px; border-radius: 20px;
+  border: 1px solid rgba(245,166,35,0.15);
+  color: var(--muted);
+  transition: all 0.4s;
+}
+.pill.live {
+  color: var(--green);
+  border-color: rgba(52,211,153,0.4);
+  box-shadow: 0 0 10px rgba(52,211,153,0.15);
+}
+
+#timer {
+  font-family: var(--mono); font-size: 12px;
+  color: var(--muted); letter-spacing: 0.08em;
+  min-width: 40px; text-align: right;
+}
+
+/* ── STAGE ── */
+.stage {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 24px; padding: 16px;
+  position: relative;
+}
+
+/* Ambient glow behind orb */
+.stage::before {
+  content: '';
+  position: absolute;
+  width: 340px; height: 340px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(245,166,35,0.06) 0%, transparent 70%);
+  pointer-events: none;
+  animation: amb 6s ease-in-out infinite;
+}
+@keyframes amb {
+  0%,100% { transform: scale(1); opacity: 1; }
+  50%      { transform: scale(1.15); opacity: 0.6; }
+}
+
+/* ── ORB ── */
+.orb-wrap {
+  position: relative;
+  width: 210px; height: 210px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+}
+.orb-wrap:hover .orb { transform: scale(1.05); }
+
+.orbit {
+  position: absolute; border-radius: 50%;
+  border: 1px solid transparent;
+  animation: spin linear infinite;
+}
+.orbit-a {
+  width: 100%; height: 100%;
+  border-top-color: rgba(245,166,35,0.3);
+  border-right-color: rgba(245,166,35,0.08);
+  animation-duration: 12s;
+}
+.orbit-b {
+  width: 82%; height: 82%;
+  border-left-color: rgba(255,107,0,0.35);
+  border-bottom-color: rgba(255,107,0,0.08);
+  animation-duration: 8s; animation-direction: reverse;
+}
+.orbit-c {
+  width: 65%; height: 65%;
+  border-top-color: rgba(251,177,60,0.2);
+  border-right-color: rgba(251,177,60,0.05);
+  animation-duration: 16s;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.orb {
+  position: relative; z-index: 2;
+  width: 120px; height: 120px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%,
+    rgba(245,166,35,0.22) 0%,
+    rgba(255,107,0,0.08) 45%,
+    rgba(5,3,10,0.96) 100%
+  );
+  border: 1px solid rgba(245,166,35,0.25);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.35s ease, border-color 0.4s, box-shadow 0.4s;
+  box-shadow:
+    0 0 50px rgba(245,166,35,0.08),
+    0 0 100px rgba(245,166,35,0.04),
+    inset 0 0 30px rgba(245,166,35,0.05);
+}
+
+.orb-icon {
+  font-size: 34px;
+  filter: drop-shadow(0 0 10px rgba(245,166,35,0.7));
+  animation: float 4s ease-in-out infinite;
+  user-select: none;
+  transition: all 0.4s;
+}
+@keyframes float {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+/* ── ORB STATES ── */
+.orb-wrap.listening .orb {
+  border-color: rgba(245,166,35,0.6);
+  box-shadow: 0 0 50px rgba(245,166,35,0.2), 0 0 100px rgba(245,166,35,0.08), inset 0 0 30px rgba(245,166,35,0.1);
+  animation: listen-pulse 1s ease-in-out infinite alternate;
+}
+.orb-wrap.speaking .orb {
+  border-color: rgba(255,107,0,0.65);
+  box-shadow: 0 0 60px rgba(255,107,0,0.25), 0 0 120px rgba(255,107,0,0.1), inset 0 0 30px rgba(255,107,0,0.1);
+  animation: speak-pulse 0.5s ease-in-out infinite alternate;
+}
+.orb-wrap.connecting .orb {
+  border-color: rgba(251,177,60,0.5);
+  box-shadow: 0 0 40px rgba(251,177,60,0.15);
+  animation: connecting-spin 1.5s linear infinite;
+}
+
+@keyframes listen-pulse {
+  from { transform: scale(1); }
+  to   { transform: scale(1.06); }
+}
+@keyframes speak-pulse {
+  from { transform: scale(1); box-shadow: 0 0 40px rgba(255,107,0,0.2); }
+  to   { transform: scale(1.08); box-shadow: 0 0 80px rgba(255,107,0,0.4), 0 0 140px rgba(245,166,35,0.15); }
+}
+@keyframes connecting-spin {
+  0%   { box-shadow: 0 0 20px rgba(251,177,60,0.2); }
+  50%  { box-shadow: 0 0 50px rgba(251,177,60,0.5); }
+  100% { box-shadow: 0 0 20px rgba(251,177,60,0.2); }
+}
+
+/* Ripple rings */
+.ripple {
+  position: absolute; border-radius: 50%;
+  border: 1px solid rgba(245,166,35,0.2);
+  width: 120px; height: 120px;
+  animation: ripple-out 2.2s ease-out infinite;
+  opacity: 0; pointer-events: none; display: none;
+}
+.ripple:nth-child(2) { animation-delay: 0.7s; }
+.ripple:nth-child(3) { animation-delay: 1.4s; }
+.orb-wrap.listening .ripple { display: block; }
+.orb-wrap.speaking  .ripple { display: block; border-color: rgba(255,107,0,0.2); }
+@keyframes ripple-out {
+  0%   { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+/* ── NAME BLOCK ── */
+.name-block {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.name-main {
+  font-family: var(--mono); font-size: 28px; font-weight: 700;
+  letter-spacing: 0.15em; text-transform: uppercase;
+  background: linear-gradient(135deg, var(--gold2) 0%, var(--gold) 50%, var(--saffron) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 20px rgba(245,166,35,0.4));
+}
+.name-hindi {
+  font-size: 13px; color: rgba(245,166,35,0.5);
+  letter-spacing: 0.06em; font-style: italic;
+}
+
+/* ── STATUS ── */
+.status-row {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+}
+.status-main {
+  font-family: var(--mono); font-size: 11px;
+  letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--muted); transition: color 0.5s;
+}
+.status-main.listening { color: var(--gold); }
+.status-main.speaking  { color: var(--saffron); }
+.status-main.connected { color: var(--green); }
+.status-main.connecting { color: var(--gold2); }
+
+.status-sub {
+  font-size: 13px; color: rgba(245,166,35,0.35);
+  font-style: italic; min-height: 18px;
+}
+
+/* ── BUBBLE ── */
+.bubble-wrap {
+  width: min(520px, 88vw); min-height: 58px;
+  display: flex; align-items: center; justify-content: center;
+}
+.bubble {
+  width: 100%; padding: 14px 20px;
+  border-radius: 16px; font-size: 14px; line-height: 1.65;
+  text-align: center;
+  border: 1px solid rgba(245,166,35,0.08);
+  background: rgba(14,8,23,0.7);
+  color: rgba(254,243,226,0.4); font-style: italic;
+  transition: all 0.35s ease; min-height: 52px;
+  display: flex; align-items: center; justify-content: center;
+  position: relative; backdrop-filter: blur(10px);
+}
+.bubble.user-msg {
+  border-color: rgba(245,166,35,0.25);
+  background: rgba(245,166,35,0.05);
+  color: var(--txt); font-style: normal;
+}
+.bubble.aria-msg {
+  border-color: rgba(255,107,0,0.2);
+  background: rgba(255,107,0,0.04);
+  color: var(--txt); font-style: normal;
+}
+.bubble-tag {
+  position: absolute; top: -9px; left: 16px;
+  font-family: var(--mono); font-size: 9px;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  background: var(--bg); padding: 0 6px;
+  color: var(--muted);
+}
+
+/* ── BOTTOM BAR ── */
+.bottom {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 8px;
+  border-top: 1px solid rgba(245,166,35,0.07);
+  background: rgba(5,3,10,0.92);
+  backdrop-filter: blur(20px);
+}
+
+.call-btn {
+  width: 56px; height: 56px; border-radius: 50%;
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  transition: transform 0.2s, box-shadow 0.3s;
+  outline: none; position: relative;
+}
+.call-btn.ready {
+  background: linear-gradient(135deg, #7c2d00 0%, #c2410c 50%, #f5a623 100%);
+  box-shadow: 0 0 0 0 rgba(245,166,35,0.4), 0 6px 24px rgba(255,107,0,0.35);
+  animation: btn-breathe 3s ease-in-out infinite;
+}
+.call-btn.active {
+  background: linear-gradient(135deg, #4a0010 0%, #9f1239 100%);
+  box-shadow: 0 6px 24px rgba(251,113,133,0.3);
+}
+.call-btn:hover { transform: scale(1.1); }
+.call-btn:active { transform: scale(0.94); }
+
+@keyframes btn-breathe {
+  0%,100% { box-shadow: 0 0 0 0 rgba(245,166,35,0.5), 0 6px 24px rgba(255,107,0,0.3); }
+  50%      { box-shadow: 0 0 0 12px rgba(245,166,35,0), 0 6px 28px rgba(245,166,35,0.5); }
+}
+
+.btn-hint {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase;
+}
+
+/* ── EMOTION STRIP ── */
+.emotion-strip {
+  position: fixed; top: 70px; right: 20px;
+  display: flex; flex-direction: column; gap: 5px;
+  opacity: 0; transition: opacity 0.5s;
+}
+.emotion-strip.show { opacity: 1; }
+.emo-chip {
+  font-family: var(--mono); font-size: 9px;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 5px 11px; border-radius: 20px;
+  border: 1px solid rgba(245,166,35,0.1);
+  color: var(--muted); background: rgba(14,8,23,0.85);
+  transition: all 0.35s; backdrop-filter: blur(8px);
+}
+.emo-chip.on { border-color: currentColor; filter: brightness(1.4); }
+.emo-chip[data-e="happy"]   { color: #fbbf24; }
+.emo-chip[data-e="neutral"] { color: var(--muted); }
+.emo-chip[data-e="sad"]     { color: #60a5fa; }
+.emo-chip[data-e="angry"]   { color: #f87171; }
+.emo-chip[data-e="anxious"] { color: #fb923c; }
+
+/* ── STATS ── */
+.stats {
+  position: fixed; bottom: 118px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 20px; align-items: center;
+  opacity: 0; transition: opacity 0.4s; pointer-events: none;
+  background: rgba(14,8,23,0.8); backdrop-filter: blur(12px);
+  border: 1px solid rgba(245,166,35,0.08);
+  padding: 8px 20px; border-radius: 30px;
+}
+.stats.show { opacity: 1; }
+.stat { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.stat-label { font-family: var(--mono); font-size: 9px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+.stat-val   { font-family: var(--mono); font-size: 12px; color: var(--txt); }
+.stat-sep   { width: 1px; height: 24px; background: rgba(245,166,35,0.1); }
+
+/* ── WAVEFORM BARS (shown when speaking/listening) ── */
+.wave {
+  display: flex; align-items: center; gap: 3px;
+  height: 28px; opacity: 0; transition: opacity 0.4s;
+}
+.wave.show { opacity: 1; }
+.wave-bar {
+  width: 3px; border-radius: 3px;
+  background: linear-gradient(180deg, var(--gold) 0%, var(--saffron) 100%);
+  animation: wave-dance 0.6s ease-in-out infinite alternate;
+}
+.wave-bar:nth-child(1)  { animation-delay: 0.0s; height: 8px; }
+.wave-bar:nth-child(2)  { animation-delay: 0.1s; height: 16px; }
+.wave-bar:nth-child(3)  { animation-delay: 0.2s; height: 22px; }
+.wave-bar:nth-child(4)  { animation-delay: 0.1s; height: 14px; }
+.wave-bar:nth-child(5)  { animation-delay: 0.0s; height: 8px; }
+@keyframes wave-dance {
+  from { transform: scaleY(0.4); opacity: 0.5; }
+  to   { transform: scaleY(1);   opacity: 1; }
+}
+
+/* ── TOAST ── */
+#toast {
+  position: fixed; bottom: 20px; left: 50%;
+  transform: translateX(-50%) translateY(8px);
+  background: rgba(14,8,23,0.95);
+  border: 1px solid rgba(245,166,35,0.2);
+  backdrop-filter: blur(16px);
+  padding: 9px 20px; border-radius: 10px;
+  font-family: var(--mono); font-size: 11px;
+  color: var(--gold); letter-spacing: 0.06em;
+  opacity: 0; transition: all 0.3s; pointer-events: none;
+  white-space: nowrap;
+  box-shadow: 0 4px 20px rgba(245,166,35,0.1);
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── SPINNER ── */
+.spin-ring {
+  width: 24px; height: 24px;
+  border: 2px solid rgba(245,166,35,0.15);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: none;
+}
+.spin-ring.show { display: block; }
+
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+
+<div class="shell">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🔱</div>
+      <div class="brand-text">
+        <div class="brand-name">Rudra</div>
+        <div class="brand-sub">दही वाला</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="pill" id="livePill">Offline</div>
+      <div id="timer">00:00</div>
+    </div>
+  </div>
+
+  <!-- CENTER STAGE -->
+  <div class="stage">
+
+    <div class="orb-wrap" id="orbWrap" onclick="toggleCall()">
+      <div class="orbit orbit-a"></div>
+      <div class="orbit orbit-b"></div>
+      <div class="orbit orbit-c"></div>
+      <div class="ripple"></div>
+      <div class="ripple"></div>
+      <div class="ripple"></div>
+      <div class="orb">
+        <div class="orb-icon" id="orbIcon">🔱</div>
+      </div>
+    </div>
+
+    <!-- Waveform shown while active -->
+    <div class="wave" id="wave">
+      <div class="wave-bar"></div>
+      <div class="wave-bar"></div>
+      <div class="wave-bar"></div>
+      <div class="wave-bar"></div>
+      <div class="wave-bar"></div>
+    </div>
+
+    <div class="name-block">
+      <div class="name-main">Rudra Dahi Wala</div>
+      <div class="name-hindi" id="statusSub">रुद्र · दही वाला</div>
+    </div>
+
+    <div class="status-row">
+      <div class="status-main" id="statusMain">tap to begin</div>
+    </div>
+
+    <div class="bubble-wrap">
+      <div class="bubble" id="bubble">
+        <span id="bubbleText">नमस्ते! बात करें — हर भाषा में।</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM BAR -->
+  <div class="bottom">
+    <button class="call-btn ready" id="callBtn" onclick="toggleCall()">
+      <span id="btnIcon">🎙️</span>
+    </button>
+    <div class="spin-ring" id="spinner"></div>
+    <div class="btn-hint" id="btnHint">start conversation</div>
+  </div>
+
+</div>
+
+<!-- EMOTION STRIP -->
+<div class="emotion-strip" id="emotionStrip">
+  <div class="emo-chip on" data-e="neutral">😐 Neutral</div>
+  <div class="emo-chip" data-e="happy">😊 Happy</div>
+  <div class="emo-chip" data-e="sad">😢 Sad</div>
+  <div class="emo-chip" data-e="angry">😤 Angry</div>
+  <div class="emo-chip" data-e="anxious">😰 Anxious</div>
+</div>
+
+<!-- STATS -->
+<div class="stats" id="stats">
+  <div class="stat"><div class="stat-label">Language</div><div class="stat-val" id="langVal">Auto</div></div>
+  <div class="stat-sep"></div>
+  <div class="stat"><div class="stat-label">Latency</div><div class="stat-val" id="latVal">—</div></div>
+  <div class="stat-sep"></div>
+  <div class="stat"><div class="stat-label">Mood</div><div class="stat-val" id="emoVal">—</div></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+<script>
+
+
+// ╔══════════════════════════════════════════════════╗
+// ║  PASTE YOUR VAPI KEYS HERE                       ║
+// ║  dashboard.vapi.ai → Account → API Keys          ║
+// ╚══════════════════════════════════════════════════╝
+// ⚠️  The /call WebSocket endpoint requires your PRIVATE key
+// This is safe here because the file runs locally on YOUR machine only.
+// Never deploy this HTML to a public web server with your private key inside.
+const VAPI_PRIVATE_KEY = "fd4a2c85-98f9-49e1-8afb-f24a5987f47b";   // dashboard.vapi.ai → API Keys → Private
+const ASSISTANT_ID     = "56b683d6-a68e-470c-a704-9cb2ad83219b";        // dashboard.vapi.ai → Assistants → copy ID
+
+// ══════════════════════════════════════════════════
+// HOW THIS WORKS — ZERO SDK, PURE BROWSER APIS
+// 1. fetch() POST /call with PRIVATE key → Vapi returns wss:// URL
+// 2. new WebSocket(wss://) → connects to Vapi
+// 3. navigator.mediaDevices.getUserMedia → mic audio
+// 4. AudioContext ScriptProcessor → Float32→Int16 PCM → ws.send()
+// 5. ws.onmessage binary → Int16→Float32 → AudioContext plays Aria
+// 6. ws.onmessage JSON → transcripts, state, emotion detection
+//
+// WHY PRIVATE KEY IN HTML IS OK HERE:
+// This file runs 100% locally on your machine (file:// or localhost).
+// Never host this on a public server. For production, put the key
+// in a backend and issue short-lived tokens to the browser.
+// ══════════════════════════════════════════════════
+
+// ── STATE ─────────────────────────────────────────
+let ws            = null;
+let audioCtx      = null;
+let micStream     = null;
+let micSource     = null;
+let scriptProc    = null;
+let playQueue     = [];
+let isPlaying     = false;
+let callActive    = false;
+let t0            = null;
+let timerInt      = null;
+let speakAt       = null;
+
+const SAMPLE_RATE = 16000;   // PCM 16kHz — what Vapi expects
+const CHUNK_SIZE  = 4096;    // ScriptProcessor buffer
+
+// ── DOM ───────────────────────────────────────────
+const orbWrap    = document.getElementById('orbWrap');
+const orbIcon    = document.getElementById('orbIcon');
+const statusMain = document.getElementById('statusMain');
+const statusSub  = document.getElementById('statusSub');
+const bubble     = document.getElementById('bubble');
+const bubbleTxt  = document.getElementById('bubbleText');
+const callBtn    = document.getElementById('callBtn');
+const btnIcon    = document.getElementById('btnIcon');
+const btnHint    = document.getElementById('btnHint');
+const spinner    = document.getElementById('spinner');
+const livePill   = document.getElementById('livePill');
+const timerEl    = document.getElementById('timer');
+const stats      = document.getElementById('stats');
+const langVal    = document.getElementById('langVal');
+const latVal     = document.getElementById('latVal');
+const emoVal     = document.getElementById('emoVal');
+const emoStrip   = document.getElementById('emotionStrip');
+
+// ── CANVAS PARTICLES ──────────────────────────────
+(function(){
+  const c = document.getElementById('bg');
+  const ctx = c.getContext('2d');
+  let W, H, pts = [];
+  function resize(){ W = c.width = innerWidth; H = c.height = innerHeight; }
+  function mk(n){ pts=[]; for(let i=0;i<n;i++) pts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.18,vy:(Math.random()-.5)*.18,r:Math.random()*1.2+.3,o:Math.random()*.4+.1}); }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    for(const p of pts){
+      p.x+=p.vx; p.y+=p.vy;
+      if(p.x<0)p.x=W; if(p.x>W)p.x=0; if(p.y<0)p.y=H; if(p.y>H)p.y=0;
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(91,143,255,${p.o})`; ctx.fill();
+    }
+    for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
+      const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<110){ ctx.beginPath(); ctx.moveTo(pts[i].x,pts[i].y); ctx.lineTo(pts[j].x,pts[j].y);
+        ctx.strokeStyle=`rgba(91,143,255,${.04*(1-d/110)})`; ctx.lineWidth=.5; ctx.stroke(); }
+    }
+    requestAnimationFrame(draw);
+  }
+  resize(); mk(60); draw();
+  window.addEventListener('resize',()=>{ resize(); mk(60); });
+})();
+
+// ── UI HELPERS ────────────────────────────────────
+function setState(s){
+  // Show/hide waveform
+  const wave = document.getElementById('wave');
+  if(wave) wave.className = `wave${(s==='listening'||s==='speaking')?' show':''}`;
+  const icons   = {idle:'🔱',connecting:'⟳',listening:'◉',speaking:'◈'};
+  const hints   = {idle:'start conversation',connecting:'connecting...',listening:'listening...',speaking:'aria speaking'};
+  const subs    = {idle:'रुद्र · दही वाला',connecting:'establishing connection...',listening:'बोलिए... मैं सुन रहा हूँ',speaking:'सोच रहा हूँ...'};
+  orbWrap.className = `orb-wrap ${s==='idle'?'':s}`;
+  orbIcon.textContent = icons[s]||'◎';
+  statusMain.textContent = hints[s]||s;
+  statusMain.className = `status-main ${s}`;
+  // statusSub is the subtitle — keep static
+}
+
+function setBubble(text, role){
+  bubbleTxt.textContent = text;
+  bubble.className = `bubble ${role==='user'?'user-msg':role==='assistant'?'aria-msg':''}`;
+  let tag = bubble.querySelector('.bubble-tag');
+  if(!tag && role){ tag=document.createElement('span'); tag.className='bubble-tag'; bubble.prepend(tag); }
+  if(tag) tag.textContent = role==='user'?'You':role==='assistant'?'Aria':'';
+}
+
+function detectEmotion(t){
+  t = t.toLowerCase();
+  if(/great|amazing|love|excit|happy|wonderful|fantastic|yay|awesome/.test(t)) return 'happy';
+  if(/sad|depress|upset|cry|miss|lonely|heartbr|terrible|awful/.test(t)) return 'sad';
+  if(/angry|frustrat|annoy|hate|furious|mad|ridicul/.test(t)) return 'angry';
+  if(/anxious|worried|nervous|stress|panic|scared|afraid|overwhelm/.test(t)) return 'anxious';
+  return 'neutral';
+}
+
+function setEmotion(e){
+  document.querySelectorAll('.emo-chip').forEach(c=>{ c.className=`emo-chip${c.dataset.e===e?' on':''}`; });
+  emoVal.textContent = e;
+}
+
+function toast(msg, ms=3000){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='toast show';
+  setTimeout(()=>el.className='toast',ms);
+}
+
+function fmt(ms){ const s=Math.floor(ms/1000); return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }
+function setLoading(on){ spinner.className=`spin-ring${on?' show':''}`; callBtn.style.display=on?'none':'flex'; }
+
+// ── CALL TOGGLE ───────────────────────────────────
+async function toggleCall(){
+  if(callActive){ endCall(); return; }
+  await startCall();
+}
+
+// ── START CALL — pure fetch + WebSocket, zero SDK ─
+async function startCall(){
+  if(!VAPI_PRIVATE_KEY || VAPI_PRIVATE_KEY==='YOUR_VAPI_PRIVATE_KEY_HERE'){
+    toast('⚠️  Paste your Vapi Private Key in the script'); return;
+  }
+  if(!ASSISTANT_ID || ASSISTANT_ID==='YOUR_ASSISTANT_ID_HERE'){
+    toast('⚠️ Paste your Assistant ID in the script!'); return;
+  }
+
+  setState('connecting'); setLoading(true); btnHint.textContent='connecting...';
+
+  try {
+    // ── STEP 1: Create WebSocket call via Vapi REST API ──
+    const res = await fetch('https://api.vapi.ai/call', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${VAPI_PRIVATE_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        assistantId: ASSISTANT_ID,
+        transport: {
+          provider: 'vapi.websocket',
+          audioFormat: {
+            format: 'pcm_s16le',
+            container: 'raw',
+            sampleRate: SAMPLE_RATE,
+          }
+        }
+      })
+    });
+
+    if(!res.ok){
+      const err = await res.text();
+      throw new Error(`Vapi API error ${res.status}: ${err}`);
+    }
+
+    const callData = await res.json();
+    const wsUrl = callData?.transport?.websocketCallUrl;
+    if(!wsUrl) throw new Error('No WebSocket URL in response: ' + JSON.stringify(callData));
+
+    console.log('Call created:', callData.id);
+    console.log('WS URL:', wsUrl);
+
+    // ── STEP 2: Connect WebSocket ──
+    ws = new WebSocket(wsUrl);
+    ws.binaryType = 'arraybuffer';
+
+    ws.onopen = async () => {
+      console.log('WebSocket connected');
+      callActive = true;
+      t0 = Date.now();
+      setLoading(false);
+      setState('listening');
+      callBtn.className='call-btn active';
+      btnIcon.textContent='✕';
+      btnHint.textContent='end conversation';
+      livePill.textContent='● Live';
+      livePill.className='pill live';
+      stats.className='stats show';
+      emoStrip.className='emotion-strip show';
+      toast('✅ रुद्र से जुड़ गए!');
+      timerInt = setInterval(()=>{ timerEl.textContent=fmt(Date.now()-t0); },1000);
+      await startMic();
+    };
+
+    ws.onclose = (e) => {
+      console.log('WebSocket closed:', e.code, e.reason);
+      onEnded();
+    };
+
+    ws.onerror = (e) => {
+      console.error('WebSocket error:', e);
+      toast('⚠️ Connection error');
+      onEnded();
+    };
+
+    ws.onmessage = (event) => {
+      // Binary = audio from Aria → play it
+      if(event.data instanceof ArrayBuffer){
+        // setState('speaking') is handled inside playPCM — don't call it here
+        if(speakAt){ latVal.textContent=(Date.now()-speakAt)+'ms'; speakAt=null; }
+        playPCM(event.data);
+        return;
+      }
+      // Text = JSON control/transcript message
+      try {
+        const msg = JSON.parse(event.data);
+        handleMessage(msg);
+      } catch(e){ console.warn('Non-JSON WS message:', event.data); }
+    };
+
+  } catch(err){
+    console.error('startCall error:', err);
+    setState('idle'); setLoading(false);
+    btnHint.textContent='start conversation';
+    toast('⚠️ '+err.message);
+  }
+}
+
+// ── HANDLE JSON MESSAGES FROM VAPI ────────────────
+function handleMessage(msg){
+  console.log('WS msg:', msg.type || msg);
+
+  const type = msg.type || '';
+
+  if(type==='transcript' || msg.transcript){
+    const text = msg.transcript || msg.text || '';
+    const role = msg.role || 'assistant';
+    if(!text) return;
+    setBubble(text, role);
+    if(role==='user'){
+      speakAt = Date.now();
+      setEmotion(detectEmotion(text));
+      if(msg.language) langVal.textContent=msg.language.toUpperCase();
+    }
+  }
+
+  // speech-update: only handle user speech — Aria's speaking state is managed
+  // by playPCM's debounce timer so we don't flicker on every audio chunk.
+  if(type==='speech-update'){
+    if(msg.role==='user' && msg.status==='started') setState('listening');
+    // Do NOT call setState here for assistant — playPCM handles it
+  }
+
+  if(type==='call-end' || type==='hang'){ onEnded(); }
+
+  if(type==='call-start'){ setState('listening'); }
+}
+
+// ── MIC → PCM → WebSocket ─────────────────────────
+async function startMic(){
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SAMPLE_RATE });
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation:true, noiseSuppression:true, sampleRate: SAMPLE_RATE }, video:false });
+    micSource = audioCtx.createMediaStreamSource(micStream);
+
+    // ── Voice-tone emotion detection (added) ──────────
+    let voiceEmoBuf = [];
+    let voiceEmoLastUpdate = 0;
+
+    // ScriptProcessor: capture raw PCM float32 → convert → send
+    scriptProc = audioCtx.createScriptProcessor(CHUNK_SIZE, 1, 1);
+    scriptProc.onaudioprocess = (e) => {
+      if(!ws || ws.readyState !== WebSocket.OPEN) return;
+      const float32 = e.inputBuffer.getChannelData(0);
+
+      // ── Voice-tone emotion detection (added) ──────────
+      analyzeVoiceTone(float32, voiceEmoBuf);
+      if(Date.now() - voiceEmoLastUpdate > 900){
+        voiceEmoLastUpdate = Date.now();
+        const tone = classifyVoiceTone(voiceEmoBuf);
+        if(tone) setEmotion(tone);
+        voiceEmoBuf.length = 0;
+      }
+
+      // Convert Float32 [-1,1] → Int16
+      const int16 = new Int16Array(float32.length);
+      for(let i=0;i<float32.length;i++){
+        const s = Math.max(-1, Math.min(1, float32[i]));
+        int16[i] = s < 0 ? s * 32768 : s * 32767;
+      }
+      ws.send(int16.buffer);
+    };
+
+    micSource.connect(scriptProc);
+    scriptProc.connect(audioCtx.destination);
+    console.log('Mic started, streaming PCM at', SAMPLE_RATE, 'Hz');
+  } catch(err){
+    console.error('Mic error:', err);
+    toast('⚠️ Mic access denied: '+err.message);
+    endCall();
+  }
+}
+
+// ── Voice-tone emotion detection (added) ────────────
+// Lightweight heuristic classifier using RMS (loudness) and
+// zero-crossing rate (rough pitch/brightness proxy) computed
+// directly from the raw mic PCM already being captured above —
+// no ML model, no backend call, purely additive.
+function analyzeVoiceTone(float32, buf){
+  let sumSq = 0, zc = 0;
+  for(let i=0;i<float32.length;i++){
+    sumSq += float32[i]*float32[i];
+    if(i>0 && ((float32[i]>=0) !== (float32[i-1]>=0))) zc++;
+  }
+  const rms = Math.sqrt(sumSq/float32.length);
+  const zcr = zc/float32.length;
+  if(rms > 0.008){ buf.push({rms, zcr}); } // ignore near-silence frames
+}
+
+function classifyVoiceTone(buf){
+  if(buf.length < 3) return null; // not enough voiced signal yet
+  let avgRms=0, avgZcr=0;
+  for(const b of buf){ avgRms+=b.rms; avgZcr+=b.zcr; }
+  avgRms/=buf.length; avgZcr/=buf.length;
+
+  // Heuristic thresholds tuned for typical laptop mic levels
+  if(avgRms > 0.09 && avgZcr > 0.14) return 'angry';
+  if(avgRms > 0.06 && avgZcr > 0.10) return 'happy';
+  if(avgRms < 0.025)                 return 'sad';
+  if(avgZcr > 0.16)                  return 'anxious';
+  return 'neutral';
+}
+
+// ── AUDIO PLAYER — gapless sequential queue ────────
+// Problem with naive approach: each chunk fires onended → setState flicker
+// Fix: schedule chunks back-to-back using AudioContext.currentTime offset
+// so they play seamlessly with zero gaps and zero state flickering.
+
+let _nextPlayAt   = 0;      // when the next chunk should start (AudioContext time)
+let _speakTimer   = null;   // debounce: only go back to 'listening' after silence
+
+function playPCM(buffer) {
+  if (!audioCtx) return;
+
+  // Convert Int16 → Float32
+  const int16   = new Int16Array(buffer);
+  const float32 = new Float32Array(int16.length);
+  for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 32768;
+
+  const audioBuf = audioCtx.createBuffer(1, float32.length, SAMPLE_RATE);
+  audioBuf.copyToChannel(float32, 0);
+  const chunkDuration = audioBuf.duration;   // seconds this chunk lasts
+
+  // Schedule start: either now (if queue empty) or right after previous chunk
+  const startAt = Math.max(audioCtx.currentTime + 0.01, _nextPlayAt);
+  _nextPlayAt   = startAt + chunkDuration;
+
+  const source = audioCtx.createBufferSource();
+  source.buffer = audioBuf;
+  source.connect(audioCtx.destination);
+  source.start(startAt);
+
+  // Show 'speaking' immediately on first chunk
+  setState('speaking');
+
+  // Debounce: only switch back to 'listening' after all chunks have finished
+  // We reset the timer on every new chunk arrival, so it only fires after
+  // the last chunk completes.
+  clearTimeout(_speakTimer);
+  const silenceDelay = (chunkDuration + (_nextPlayAt - audioCtx.currentTime)) * 1000 + 300;
+  _speakTimer = setTimeout(() => {
+    if (callActive) setState('listening');
+    _nextPlayAt = 0;
+  }, silenceDelay);
+}
+
+// ── END CALL ──────────────────────────────────────
+function endCall(){
+  // Cancel any pending audio state timers
+  clearTimeout(_speakTimer);
+  _speakTimer  = null;
+  _nextPlayAt  = 0;
+  // Stop mic
+  if(scriptProc){ scriptProc.disconnect(); scriptProc=null; }
+  if(micSource){ micSource.disconnect(); micSource=null; }
+  if(micStream){ micStream.getTracks().forEach(t=>t.stop()); micStream=null; }
+  if(audioCtx){ audioCtx.close(); audioCtx=null; }
+  // Close WebSocket
+  if(ws){ ws.close(); ws=null; }
+  onEnded();
+}
+
+function onEnded(){
+  callActive=false;
+  clearInterval(timerInt);
+  setState('idle');
+  setLoading(false);
+  callBtn.className='call-btn ready';
+  btnIcon.textContent='🎙️';
+  btnHint.textContent='start conversation';
+  livePill.textContent='Offline';
+  livePill.className='pill';
+  stats.className='stats';
+  emoStrip.className='emotion-strip';
+  setBubble('नमस्ते! बात करें — हर भाषा में।', null);
+  toast('बातचीत खत्म');
+}
+
+
+</script>
+</body>
+</html>
