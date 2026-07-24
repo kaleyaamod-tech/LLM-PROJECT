@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Emotion Detection: Heuristic vs ML — Side-by-Side Test</title>
+<style>
+  body { font-family: system-ui, sans-serif; background:#111; color:#eee; padding:24px; max-width:800px; margin:0 auto; }
+  h1 { font-size:20px; color:#f5a623; }
+  .sub { color:#999; font-size:13px; margin-bottom:24px; }
+  button { background:#f5a623; color:#111; border:none; padding:12px 24px; border-radius:8px;
+           font-size:15px; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:0.5; cursor:not-allowed; }
+  .panels { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:24px; }
+  .panel { background:#1a1a1a; border:1px solid #333; border-radius:10px; padding:16px; }
+  .panel h2 { font-size:14px; text-transform:uppercase; letter-spacing:0.05em; color:#f5a623; margin-bottom:12px; }
+  .result { font-size:24px; font-weight:700; margin:8px 0; min-height:32px; }
+  .meta { font-size:12px; color:#888; line-height:1.6; }
+  .status { margin-top:16px; font-size:13px; color:#f5a623; min-height:20px; }
+  .log { margin-top:20px; background:#0a0a0a; border-radius:8px; padding:12px; font-family:monospace;
+         font-size:11px; color:#7d7; max-height:200px; overflow-y:auto; white-space:pre-wrap; }
+  .bar { height:8px; background:#333; border-radius:4px; overflow:hidden; margin-top:6px; }
+  .bar-fill { height:100%; background:#f5a623; width:0%; transition:width 0.3s; }
+</style>
+</head>
+<body>
+
+<h1>🎤 Emotion Detection Test: Heuristic vs ML Model</h1>
+<div class="sub">Records 3 seconds of mic audio, runs it through both detectors, shows results + timing side by side. Nothing here touches your actual app.</div>
+
+<button id="recBtn" onclick="runTest()">🔴 Record 3s & Compare</button>
+<div class="status" id="status"></div>
+<div class="bar"><div class="bar-fill" id="barFill"></div></div>
+
+<div class="panels">
+  <div class="panel">
+    <h2>⚡ Current Heuristic (RMS/ZCR)</h2>
+    <div class="result" id="heuristicResult">—</div>
+    <div class="meta" id="heuristicMeta">Not run yet</div>
+  </div>
+  <div class="panel">
+    <h2>🧠 ONNX ML Model (wav2vec2)</h2>
+    <div class="result" id="mlResult">—</div>
+    <div class="meta" id="mlMeta">Model not loaded yet</div>
+  </div>
+</div>
+
+<div class="log" id="log"></div>
+
+<script type="module">
+
+import { pipeline } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.0';
+
+const recBtn = document.getElementById('recBtn');
+const status = document.getElementById('status');
+const barFill = document.getElementById('barFill');
+const heuristicResult = document.getElementById('heuristicResult');
+const heuristicMeta = document.getElementById('heuristicMeta');
+const mlResult = document.getElementById('mlResult');
+const mlMeta = document.getElementById('mlMeta');
+const logEl = document.getElementById('log');
+
+function log(msg) {
+  const t = new Date().toLocaleTimeString();
+  logEl.textContent += `[${t}] ${msg}\n`;
+  logEl.scrollTop = logEl.scrollHeight;
+  console.log(msg);
+}
+
+// ── Same heuristic functions as in t43e-with-emotion.html ──
+function analyzeVoiceTone(float32, buf) {
+  let sumSq = 0, zc = 0;
+  for (let i = 0; i < float32.length; i++) {
+    sumSq += float32[i] * float32[i];
+    if (i > 0 && ((float32[i] >= 0) !== (float32[i - 1] >= 0))) zc++;
+  }
+  const rms = Math.sqrt(sumSq / float32.length);
+  const zcr = zc / float32.length;
+  if (rms > 0.008) { buf.push({ rms, zcr }); }
+}
+
+function classifyVoiceTone(buf) {
+  if (buf.length < 3) return 'neutral (low signal)';
+  let avgRms = 0, avgZcr = 0;
+  for (const b of buf) { avgRms += b.rms; avgZcr += b.zcr; }
+  avgRms /= buf.length; avgZcr /= buf.length;
+  if (avgRms > 0.09 && avgZcr > 0.14) return 'angry';
+  if (avgRms > 0.06 && avgZcr > 0.10) return 'happy';
+  if (avgRms < 0.025) return 'sad';
+  if (avgZcr > 0.16) return 'anxious';
+  return 'neutral';
+}
+
+// ── ML model setup ──
+let classifier = null;
+let modelLoading = false;
+
+async function ensureModel() {
+  if (classifier) return;
+  if (modelLoading) return;
+  modelLoading = true;
+  mlMeta.textContent = 'Downloading model (first time only, ~100MB)...';
+  log('Loading onnx-community/wav2vec2-base-Speech_Emotion_Recognition-ONNX ...');
+  const t0 = performance.now();
+  try {
+    classifier = await pipeline(
+      'audio-classification',
+      'onnx-community/wav2vec2-base-Speech_Emotion_Recognition-ONNX'
+    );
+    const t1 = performance.now();
+    mlMeta.textContent = `Model loaded in ${((t1 - t0) / 1000).toFixed(1)}s (cached for next time)`;
+    log(`Model loaded in ${((t1 - t0) / 1000).toFixed(1)}s`);
+  } catch (e) {
+    mlMeta.textContent = '⚠️ Model failed to load: ' + e.message;
+    log('ERROR loading model: ' + e.message);
+  }
+  modelLoading = false;
+}
+
+// Kick off model download in the background as soon as the page opens,
+// so it's hopefully ready by the time you hit record.
+ensureModel();
+
+window.runTest = async function () {
+  recBtn.disabled = true;
+  heuristicResult.textContent = '…';
+  mlResult.textContent = '…';
+  heuristicMeta.textContent = 'Recording...';
+  status.textContent = '🎙️ Recording 3 seconds — speak now with some emotion!';
+  log('--- New test run ---');
+
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) {
+    status.textContent = '⚠️ Mic access denied: ' + e.message;
+    recBtn.disabled = false;
+    return;
+  }
+
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+  const source = audioCtx.createMediaStreamSource(stream);
+  const processor = audioCtx.createScriptProcessor(4096, 1, 1);
+
+  const chunks = [];
+  const heuristicBuf = [];
+
+  processor.onaudioprocess = (e) => {
+    const data = e.inputBuffer.getChannelData(0);
+    chunks.push(new Float32Array(data));
+    analyzeVoiceTone(data, heuristicBuf);
+  };
+
+  source.connect(processor);
+  processor.connect(audioCtx.destination);
+
+  const DURATION_MS = 3000;
+  const startT = Date.now();
+  const timer = setInterval(() => {
+    const pct = Math.min(100, ((Date.now() - startT) / DURATION_MS) * 100);
+    barFill.style.width = pct + '%';
+  }, 50);
+
+  await new Promise(r => setTimeout(r, DURATION_MS));
+  clearInterval(timer);
+  barFill.style.width = '100%';
+
+  processor.disconnect();
+  source.disconnect();
+  stream.getTracks().forEach(t => t.stop());
+  audioCtx.close();
+
+  status.textContent = '⚙️ Processing...';
+
+  // ── Heuristic result (instant) ──
+  const hT0 = performance.now();
+  const hResult = classifyVoiceTone(heuristicBuf);
+  const hT1 = performance.now();
+  heuristicResult.textContent = hResult;
+  heuristicMeta.textContent = `${(hT1 - hT0).toFixed(2)}ms · ${heuristicBuf.length} voiced frames analyzed`;
+  log(`Heuristic: ${hResult} (${(hT1 - hT0).toFixed(2)}ms)`);
+
+  // ── ML result ──
+  await ensureModel();
+  if (!classifier) {
+    mlResult.textContent = '⚠️ unavailable';
+    status.textContent = 'Done (ML model failed to load — check log below)';
+    recBtn.disabled = false;
+    return;
+  }
+
+  const totalLen = chunks.reduce((s, c) => s + c.length, 0);
+  const merged = new Float32Array(totalLen);
+  let off = 0;
+  for (const c of chunks) { merged.set(c, off); off += c.length; }
+
+  const mT0 = performance.now();
+  try {
+    const output = await classifier(merged, { sampling_rate: 16000 });
+    const mT1 = performance.now();
+    const top = output[0];
+    mlResult.textContent = `${top.label} (${(top.score * 100).toFixed(0)}%)`;
+    mlMeta.textContent = `Inference: ${(mT1 - mT0).toFixed(0)}ms · ` +
+      output.slice(0, 3).map(o => `${o.label}:${(o.score * 100).toFixed(0)}%`).join(', ');
+    log(`ML: ${JSON.stringify(output.slice(0, 3))} (${(mT1 - mT0).toFixed(0)}ms)`);
+  } catch (e) {
+    mlResult.textContent = '⚠️ error';
+    mlMeta.textContent = e.message;
+    log('ERROR during inference: ' + e.message);
+  }
+
+  status.textContent = '✅ Done — try again with a different tone of voice!';
+  recBtn.disabled = false;
+};
+
+</script>
+
+</body>
+</html>
